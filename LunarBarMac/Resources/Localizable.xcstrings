@@ -227,6 +227,52 @@
         }
       }
     },
+    "April Fools’ Day" : {
+      "comment" : "April 1",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "愚人节"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "愚人节"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "愚人節"
+          }
+        }
+      }
+    },
+    "Arbor Day" : {
+      "comment" : "March 12 in China",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "植树节"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "植树节"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "植樹節"
+          }
+        }
+      }
+    },
     "Bailu" : {
       "comment" : "The 15th solar term, always in Chinese",
       "localizations" : {
@@ -2300,6 +2346,29 @@
         }
       }
     },
+    "National Day" : {
+      "comment" : "Chinese holiday on October 1",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "国庆节"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "国庆节"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "國慶節"
+          }
+        }
+      }
+    },
     "New Year’s Eve" : {
       "comment" : "Chinese traditional festival",
       "localizations" : {
@@ -2914,6 +2983,29 @@
         }
       }
     },
+    "Teachers’ Day" : {
+      "comment" : "Chinese observance on September 10",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "教师节"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "教师节"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "教師節"
+          }
+        }
+      }
+    },
     "This shortcut is unavailable. Try a different combination." : {
       "comment" : "[Alert] The system could not register the shortcut",
       "localizations" : {
@@ -2944,6 +3036,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "今天"
+          }
+        }
+      }
+    },
+    "Victory Day" : {
+      "comment" : "Chinese observance on September 3",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抗战胜利"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抗战胜利"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抗戰勝利"
+          }
+        }
+      }
+    },
+    "Week %lld" : {
+      "comment" : "Week number in the calendar footer",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第%lld周"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第%lld週"
           }
         }
       }
@@ -2984,6 +3116,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "寒衣節"
+          }
+        }
+      }
+    },
+    "Women’s Day" : {
+      "comment" : "March 8",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "妇女节"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "妇女节"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "婦女節"
           }
         }
       }

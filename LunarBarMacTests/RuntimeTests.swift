@@ -204,6 +204,7 @@ final class RuntimeTests: XCTestCase {
     class Delegate: HeaderViewDelegate {
       var presentedButton: ImageButton?
 
+      func headerViewDidTogglePin(_ sender: HeaderView) {}
       func headerView(_ sender: HeaderView, moveTo date: Date) {}
       func headerView(_ sender: HeaderView, moveBy offset: Int) {}
 
@@ -364,7 +365,11 @@ private extension RuntimeTests {
     let appearance = controller.view.effectiveAppearance
     let expected: NSColor?
 
-    if effectView.material == .windowBackground {
+    let clearGlass = controller is AppMainVC && effectView.material == .menu
+      && !NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency && !AppDesign.increaseContrast
+    if clearGlass {
+      expected = NSColor(white: appearance.isDarkMode ? 0 : 1, alpha: 0.55)
+    } else if effectView.material == .windowBackground {
       expected = .windowBackgroundColor.resolvedColor(with: appearance).withAlphaComponent(0.75)
     } else if #available(macOS 27, *), appearance.isDarkMode {
       expected = .black.withAlphaComponent(0.25)
@@ -379,6 +384,9 @@ private extension RuntimeTests {
 
     XCTAssertFalse(glassViews.isEmpty, file: file, line: line)
     for glassView in glassViews {
+      if controller is AppMainVC {
+        XCTAssertEqual(glassView.style, clearGlass ? .clear : .regular, file: file, line: line)
+      }
       XCTAssertEqual(glassView.tintColor, expected, file: file, line: line)
     }
   }

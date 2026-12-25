@@ -14,27 +14,25 @@ protocol HeaderViewDelegate: AnyObject {
   func headerView(_ sender: HeaderView, moveTo date: Date)
   func headerView(_ sender: HeaderView, moveBy offset: Int)
   func headerView(_ sender: HeaderView, showActionsMenu sourceView: NSView)
+  func headerViewDidTogglePin(_ sender: HeaderView)
 }
 
-/**
- Calendar header, showing the date and a few buttons for navigation.
-
- Example: [ Dec 2023    < O > ]
- */
 final class HeaderView: NSView {
   weak var delegate: HeaderViewDelegate?
 
   private let dateLabel: TextLabel = {
     let label = TextLabel()
     label.textColor = Colors.primaryLabel
-    label.font = .monospacedDigitSystemFont(ofSize: Constants.dateFontSize, weight: .medium)
+    label.maximumNumberOfLines = 1
+    label.lineBreakMode = .byTruncatingTail
+    label.font = .monospacedDigitSystemFont(ofSize: FontSizes.large, weight: .medium)
 
     return label
   }()
 
   private lazy var nextButton: ImageButton = {
     let button = createButton(
-      symbolName: Icons.chevronCompactForward,
+      symbolName: Icons.chevronForward,
       accessibilityLabel: Localized.UI.buttonTitleNextMonth
     )
 
@@ -50,9 +48,25 @@ final class HeaderView: NSView {
     return button
   }()
 
+  private lazy var pinButton: ImageButton = {
+    let button = createButton(symbolName: Icons.pin, accessibilityLabel: Localized.UI.menuTitlePinOnTop)
+    button.addAction { [weak self] in
+      guard let self else {
+        return
+      }
+      delegate?.headerViewDidTogglePin(self)
+    }
+    return button
+  }()
+
+  func setPinned(_ pinned: Bool) {
+    pinButton.state = pinned ? .on : .off
+    pinButton.setAccessibilityValue(pinned)
+  }
+
   private lazy var actionsButton: ImageButton = {
     let button = createButton(
-      symbolName: Icons.circle,
+      symbolName: Icons.ellipsis,
       accessibilityLabel: Localized.UI.buttonTitleShowActions
     )
 
@@ -73,7 +87,7 @@ final class HeaderView: NSView {
 
   private lazy var previousButton: ImageButton = {
     let button = createButton(
-      symbolName: Icons.chevronCompactBackward,
+      symbolName: Icons.chevronBackward,
       accessibilityLabel: Localized.UI.buttonTitlePreviousMonth
     )
 
@@ -94,38 +108,19 @@ final class HeaderView: NSView {
   init() {
     super.init(frame: .zero)
 
-    dateLabel.translatesAutoresizingMaskIntoConstraints = false
-    addSubview(dateLabel)
+    for control in [dateLabel, previousButton, nextButton, pinButton, actionsButton] {
+      control.translatesAutoresizingMaskIntoConstraints = false
+      addSubview(control)
+      control.centerYAnchor.constraint(equalTo: centerYAnchor).isActive = true
+    }
     NSLayoutConstraint.activate([
-      dateLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Constants.datePadding),
-      dateLabel.centerYAnchor.constraint(equalTo: centerYAnchor),
-    ])
-
-    nextButton.translatesAutoresizingMaskIntoConstraints = false
-    addSubview(nextButton)
-    NSLayoutConstraint.activate([
-      nextButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Constants.buttonPadding),
-      nextButton.centerYAnchor.constraint(equalTo: centerYAnchor),
-      nextButton.widthAnchor.constraint(equalToConstant: nextButton.frame.width),
-      nextButton.heightAnchor.constraint(equalToConstant: nextButton.frame.height),
-    ])
-
-    actionsButton.translatesAutoresizingMaskIntoConstraints = false
-    addSubview(actionsButton)
-    NSLayoutConstraint.activate([
-      actionsButton.trailingAnchor.constraint(equalTo: nextButton.leadingAnchor),
-      actionsButton.centerYAnchor.constraint(equalTo: centerYAnchor),
-      actionsButton.widthAnchor.constraint(equalToConstant: actionsButton.frame.width),
-      actionsButton.heightAnchor.constraint(equalToConstant: actionsButton.frame.height),
-    ])
-
-    previousButton.translatesAutoresizingMaskIntoConstraints = false
-    addSubview(previousButton)
-    NSLayoutConstraint.activate([
-      previousButton.trailingAnchor.constraint(equalTo: actionsButton.leadingAnchor),
-      previousButton.centerYAnchor.constraint(equalTo: centerYAnchor),
-      previousButton.widthAnchor.constraint(equalToConstant: previousButton.frame.width),
-      previousButton.heightAnchor.constraint(equalToConstant: previousButton.frame.height),
+      dateLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
+      dateLabel.widthAnchor.constraint(greaterThanOrEqualToConstant: 100),
+      previousButton.leadingAnchor.constraint(equalTo: dateLabel.trailingAnchor, constant: 6),
+      nextButton.trailingAnchor.constraint(lessThanOrEqualTo: pinButton.leadingAnchor, constant: -6),
+      nextButton.leadingAnchor.constraint(equalTo: previousButton.trailingAnchor, constant: 5),
+      pinButton.trailingAnchor.constraint(equalTo: actionsButton.leadingAnchor, constant: -4),
+      actionsButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -4),
     ])
   }
 
@@ -149,7 +144,6 @@ final class HeaderView: NSView {
 extension HeaderView {
   enum ButtonIdentifier {
     case previous
-    case actions
     case next
   }
 
@@ -179,7 +173,6 @@ extension HeaderView {
     let button = {
       switch identifier {
       case .previous: return previousButton
-      case .actions: return actionsButton
       case .next: return nextButton
       }
     }()
@@ -196,20 +189,22 @@ extension HeaderView {
 
 private extension HeaderView {
   enum Constants {
-    static let dateFontSize: Double = FontSizes.large
-    static let datePadding: Double = 9
-    static let buttonPadding: Double = 6
     static let dateFormatter: DateFormatter = .localizedMonth
   }
 
   func createButton(symbolName: String, accessibilityLabel: String) -> ImageButton {
-    ImageButton(
+    let button = ImageButton(
       symbolName: symbolName,
-      sizeDelta: 1,
+      sizeDelta: symbolName == Icons.pin || symbolName == Icons.ellipsis ? 1 : -2,
       cornerRadius: AppDesign.cellCornerRadius,
-      highlightColorProvider: { .highlightedBackground },
-      tintColor: Colors.primaryLabel,
+      highlightColorProvider: { NSColor.labelColor.withAlphaComponent(0.12) },
+      tintColor: .secondaryLabelColor,
       accessibilityLabel: accessibilityLabel
     )
+    NSLayoutConstraint.activate([
+      button.widthAnchor.constraint(equalToConstant: 32),
+      button.heightAnchor.constraint(equalToConstant: 32),
+    ])
+    return button
   }
 }

@@ -33,7 +33,7 @@ final class WeekdayView: NSStackView {
       let label = TextLabel()
       label.alignment = .center
       label.textColor = Colors.primaryLabel
-      label.font = .mediumSystemFont(ofSize: Constants.fontSize)
+      label.font = .mediumSystemFont(ofSize: FontSizes.regular)
       label.stringValue = shortSymbols[index]
       label.setAccessibilityLabel(fullSymbols[index])
 
@@ -49,18 +49,8 @@ final class WeekdayView: NSStackView {
   }
 
   func updateAppearance(increaseContrast: Bool = AppDesign.increaseContrast) {
-    let weekendIndices = Calendar.solar.weekendIndices
-    for (index, label) in arrangedSubviews.enumerated() {
-      label.alphaValue = !increaseContrast && weekendIndices.contains(index)
-        ? AlphaLevels.secondary : AlphaLevels.primary
+    for case let label as TextLabel in arrangedSubviews {
+      label.textColor = increaseContrast ? .labelColor : .calendarSecondary
     }
-  }
-}
-
-// MARK: - Private
-
-private extension WeekdayView {
-  enum Constants {
-    static let fontSize: Double = FontSizes.regular
   }
 }

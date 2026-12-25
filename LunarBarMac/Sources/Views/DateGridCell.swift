@@ -22,6 +22,9 @@ final class DateGridCell: NSCollectionViewItem {
   private var cellDate: Date?
   private var cellEvents = [EKCalendarItem]()
   private var mainInfo = ""
+  private var holidayType: HolidayType?
+  private var isFestival = false
+  private var isSolarTerm = false
 
   private var detailsTask: Task<Void, Never>?
   private weak var detailsPopover: NSPopover?
@@ -48,8 +51,7 @@ final class DateGridCell: NSCollectionViewItem {
 
   private let solarLabel: TextLabel = {
     let label = TextLabel()
-    label.textColor = Colors.primaryLabel
-    label.font = .mediumSystemFont(ofSize: Constants.solarFontSize)
+    label.font = .systemFont(ofSize: FontSizes.large, weight: .semibold)
     label.setAccessibilityHidden(true)
 
     return label
@@ -58,7 +60,7 @@ final class DateGridCell: NSCollectionViewItem {
   private let lunarLabel: TextLabel = {
     let label = TextLabel()
     label.textColor = Colors.primaryLabel
-    label.font = .mediumSystemFont(ofSize: Constants.lunarFontSize)
+    label.font = .systemFont(ofSize: FontSizes.small)
     label.setAccessibilityHidden(true)
 
     return label
@@ -71,25 +73,19 @@ final class DateGridCell: NSCollectionViewItem {
     return view
   }()
 
-  private let focusRingView: NSView = {
-    let view = NSView()
-    view.wantsLayer = true
-    view.isHidden = true
-    view.setAccessibilityHidden(true)
-
-    view.layer?.borderWidth = Constants.focusRingBorderWidth
-    view.layer?.cornerRadius = AppDesign.cellCornerRadius
-    view.layer?.cornerCurve = .continuous
-
-    return view
+  private let todayCircle: NSView = {
+    let circle = NSView()
+    circle.wantsLayer = true
+    circle.layer?.cornerRadius = Constants.todayDiameter / 2
+    circle.setAccessibilityHidden(true)
+    return circle
   }()
 
-  private let holidayView: NSImageView = {
-    let view = NSImageView(image: Constants.holidayViewImage)
-    view.isHidden = true
-    view.setAccessibilityHidden(true)
-
-    return view
+  private let holidayLabel: TextLabel = {
+    let label = TextLabel()
+    label.font = .systemFont(ofSize: 9, weight: .medium)
+    label.setAccessibilityHidden(true)
+    return label
   }()
 }
 
@@ -145,7 +141,7 @@ extension DateGridCell {
     let solarMonthDay = solarComponents.fourDigitsMonthDay
     let lunarMonthDay = lunarComponents.fourDigitsMonthDay
 
-    let holidayType = HolidayManager.default.typeOf(
+    holidayType = HolidayManager.default.typeOf(
       year: solarComponents.year ?? 0, // It's too broken to have year as nil
       monthDay: solarMonthDay
     )
@@ -170,39 +166,23 @@ extension DateGridCell {
       Logger.assertFail("Failed to get lunar day from date: \(cellDate)")
     }
 
-    // Prefer solar term over normal lunar day
-    if let solarTerm = lunarInfo?.solarTerms[solarMonthDay] {
+    let solarTerm = lunarInfo?.solarTerms[solarMonthDay]
+    let festival = isLastDayOfYear ? Localized.Calendar.chineseNewYearsEve
+      : AppLocalizer.lunarFestival(of: lunarMonthDay) ?? Constants.solarFestivals[solarMonthDay]
+    isFestival = festival != nil
+    isSolarTerm = solarTerm != nil
+    if let festival {
+      lunarLabel.stringValue = festival
+    } else if let solarTerm {
       lunarLabel.stringValue = AppLocalizer.solarTerm(of: solarTerm)
     }
 
-    // Prefer lunar holiday over solar term
-    if let lunarHoliday = AppLocalizer.lunarFestival(of: lunarMonthDay) {
-      lunarLabel.stringValue = lunarHoliday
-    }
-
-    // Chinese New Year's Eve, the last day of the lunar year, not necessarily a certain date
-    if isLastDayOfYear {
-      lunarLabel.stringValue = Localized.Calendar.chineseNewYearsEve
-    }
-
-    // Show the focus ring only for today
-    let isDateToday = Calendar.solar.isDate(cellDate, inSameDayAs: currentDate)
-    focusRingView.isHidden = !isDateToday
-
-    // Reload event dot views
     eventView.updateEvents(cellEvents)
-
-    // Bookmark for holiday plans
+    holidayLabel.isHidden = holidayType == nil
     switch holidayType {
-    case .none:
-      holidayView.isHidden = true
-      holidayView.contentTintColor = nil
-    case .workday:
-      holidayView.isHidden = false
-      holidayView.contentTintColor = Colors.systemOrange
-    case .holiday:
-      holidayView.isHidden = false
-      holidayView.contentTintColor = Colors.systemTeal
+    case .holiday: holidayLabel.stringValue = "休"
+    case .workday: holidayLabel.stringValue = "班"
+    case nil: holidayLabel.stringValue = ""
     }
 
     self.mainInfo = {
@@ -256,37 +236,32 @@ extension DateGridCell {
     increaseContrast: Bool = AppDesign.increaseContrast
   ) {
     self.increaseContrast = increaseContrast
-    let currentDate = Date.now
-    let cellDate = cellDate ?? currentDate
-
-    let solarComponents = Calendar.solar.dateComponents([.month], from: cellDate)
-    let isDateToday = Calendar.solar.isDate(cellDate, inSameDayAs: currentDate)
-    let isCurrentMonth = monthDate.map { Calendar.solar.month(from: $0) == solarComponents.month } ?? false
-
-    if increaseContrast {
-      solarLabel.alphaValue = AlphaLevels.primary
-      eventView.alphaValue = AlphaLevels.primary
-    } else if isCurrentMonth {
-      if Calendar.solar.isDateInWeekend(cellDate) && !isDateToday {
-        solarLabel.alphaValue = AlphaLevels.secondary
-      } else {
-        solarLabel.alphaValue = AlphaLevels.primary
-      }
-
-      // Intentional, secondary alpha is used only for labels at weekends
-      eventView.alphaValue = AlphaLevels.primary
-    } else {
-      solarLabel.alphaValue = AlphaLevels.tertiary
-      eventView.alphaValue = AlphaLevels.tertiary
+    guard let cellDate else {
+      return
+    }
+    let today = Calendar.solar.isDateInToday(cellDate)
+    let inMonth = monthDate.map { Calendar.solar.isDate(cellDate, inSameMonthAs: $0) } ?? false
+    let faded = !inMonth && !today
+    let alpha = faded && !increaseContrast ? AlphaLevels.tertiary : AlphaLevels.primary
+    for item in [solarLabel, lunarLabel, eventView] {
+      item.alphaValue = alpha
     }
 
-    lunarLabel.alphaValue = solarLabel.alphaValue
-    holidayView.alphaValue = eventView.alphaValue
+    let primary: NSColor = faded && increaseContrast ? .secondaryDateLabel : .labelColor
+    solarLabel.textColor = today ? .white : primary
+    if today {
+      lunarLabel.textColor = .white
+    } else if increaseContrast {
+      lunarLabel.textColor = primary
+    } else if isFestival {
+      lunarLabel.textColor = .festival
+    } else {
+      lunarLabel.textColor = isSolarTerm ? .solarTerm : .calendarSecondary
+    }
 
-    let textColor: NSColor = increaseContrast && !isCurrentMonth && !isDateToday
-      ? .secondaryDateLabel : Colors.primaryLabel
-    solarLabel.textColor = textColor
-    lunarLabel.textColor = textColor
+    holidayLabel.textColor = holidayType == .workday ? .festival : .solarTerm
+    todayCircle.isHidden = !today
+    todayCircle.layerBackgroundColor = increaseContrast ? NSColor(srgbRed: 0.68, green: 0.08, blue: 0.32, alpha: 1) : Constants.todayColor
     updateBorders()
   }
 
@@ -301,11 +276,16 @@ extension DateGridCell {
 
 private extension DateGridCell {
   enum Constants {
-    static let solarFontSize: Double = FontSizes.regular
-    static let lunarFontSize: Double = FontSizes.small
-    static let eventViewHeight: Double = 10
-    static let focusRingBorderWidth: Double = 2
-    static let holidayViewImage: NSImage = .with(symbolName: Icons.bookmarkFill, pointSize: 9)
+    static let todayDiameter: CGFloat = 42
+    static let todayColor = NSColor(srgbRed: 0.95, green: 0.28, blue: 0.57, alpha: 1)
+    static let solarFestivals = [
+      "0308": Localized.Calendar.womensDay,
+      "0312": Localized.Calendar.arborDay,
+      "0401": Localized.Calendar.aprilFoolsDay,
+      "0903": Localized.Calendar.victoryDay,
+      "0910": Localized.Calendar.teachersDay,
+      "1001": Localized.Calendar.nationalDay,
+    ]
     static let lunarDateFormatter: DateFormatter = .lunarDate
   }
 
@@ -319,62 +299,30 @@ private extension DateGridCell {
       self?.onMouseHover(isHovered)
     }
 
-    highlightView.translatesAutoresizingMaskIntoConstraints = false
-    containerView.addSubview(highlightView)
+    for item in [highlightView, todayCircle, solarLabel, lunarLabel, eventView, holidayLabel] {
+      item.translatesAutoresizingMaskIntoConstraints = false
+      containerView.addSubview(item)
+    }
 
-    solarLabel.translatesAutoresizingMaskIntoConstraints = false
-    containerView.addSubview(solarLabel)
+    let inset = AppDesign.cellRectInset
     NSLayoutConstraint.activate([
+      highlightView.leadingAnchor.constraint(equalTo: containerView.leadingAnchor, constant: inset),
+      highlightView.trailingAnchor.constraint(equalTo: containerView.trailingAnchor, constant: -inset),
+      highlightView.topAnchor.constraint(equalTo: containerView.topAnchor, constant: inset),
+      highlightView.bottomAnchor.constraint(equalTo: containerView.bottomAnchor, constant: -inset),
       solarLabel.centerXAnchor.constraint(equalTo: containerView.centerXAnchor),
-      solarLabel.topAnchor.constraint(equalTo: containerView.topAnchor, constant: AppDesign.cellRectInset),
-    ])
-
-    lunarLabel.translatesAutoresizingMaskIntoConstraints = false
-    containerView.addSubview(lunarLabel)
-    NSLayoutConstraint.activate([
-      lunarLabel.centerXAnchor.constraint(equalTo: containerView.centerXAnchor),
-      lunarLabel.topAnchor.constraint(equalTo: solarLabel.bottomAnchor),
-    ])
-
-    eventView.translatesAutoresizingMaskIntoConstraints = false
-    containerView.addSubview(eventView)
-    NSLayoutConstraint.activate([
-      eventView.centerXAnchor.constraint(equalTo: containerView.centerXAnchor),
-      eventView.topAnchor.constraint(equalTo: lunarLabel.bottomAnchor),
-      eventView.heightAnchor.constraint(equalToConstant: Constants.eventViewHeight),
-    ])
-
-    focusRingView.translatesAutoresizingMaskIntoConstraints = false
-    containerView.addSubview(focusRingView)
-    NSLayoutConstraint.activate([
-      highlightView.topAnchor.constraint(equalTo: containerView.topAnchor),
-      highlightView.bottomAnchor.constraint(equalTo: eventView.bottomAnchor, constant: AppDesign.cellRectInset),
-      highlightView.centerXAnchor.constraint(equalTo: containerView.centerXAnchor),
-
-      // Here we need to make sure the highlight view is wider than both labels
-      highlightView.widthAnchor.constraint(
-        greaterThanOrEqualTo: solarLabel.widthAnchor,
-        constant: Constants.focusRingBorderWidth + AppDesign.cellRectInset * 2
-      ),
-      highlightView.widthAnchor.constraint(
-        greaterThanOrEqualTo: lunarLabel.widthAnchor,
-        constant: Constants.focusRingBorderWidth + AppDesign.cellRectInset * 2
-      ),
-
-      // The focus ring has the same frame as the highlight view
-      focusRingView.leadingAnchor.constraint(equalTo: highlightView.leadingAnchor),
-      focusRingView.trailingAnchor.constraint(equalTo: highlightView.trailingAnchor),
-      focusRingView.topAnchor.constraint(equalTo: highlightView.topAnchor),
-      focusRingView.bottomAnchor.constraint(equalTo: highlightView.bottomAnchor),
-    ])
-
-    holidayView.translatesAutoresizingMaskIntoConstraints = false
-    containerView.addSubview(holidayView)
-    NSLayoutConstraint.activate([
-      holidayView.topAnchor.constraint(equalTo: containerView.topAnchor, constant: -3.5),
-      holidayView.trailingAnchor.constraint(equalTo: containerView.trailingAnchor, constant: -1.5),
-      holidayView.widthAnchor.constraint(equalToConstant: holidayView.frame.width),
-      holidayView.heightAnchor.constraint(equalToConstant: holidayView.frame.height),
+      solarLabel.centerYAnchor.constraint(equalTo: containerView.topAnchor, constant: 20),
+      todayCircle.centerXAnchor.constraint(equalTo: solarLabel.centerXAnchor),
+      todayCircle.centerYAnchor.constraint(equalTo: solarLabel.centerYAnchor, constant: 7),
+      todayCircle.widthAnchor.constraint(equalToConstant: Constants.todayDiameter),
+      todayCircle.heightAnchor.constraint(equalTo: todayCircle.widthAnchor),
+      lunarLabel.centerXAnchor.constraint(equalTo: solarLabel.centerXAnchor),
+      lunarLabel.centerYAnchor.constraint(equalTo: solarLabel.centerYAnchor, constant: 15),
+      lunarLabel.widthAnchor.constraint(lessThanOrEqualTo: containerView.widthAnchor),
+      eventView.centerXAnchor.constraint(equalTo: solarLabel.centerXAnchor),
+      eventView.centerYAnchor.constraint(equalTo: lunarLabel.centerYAnchor, constant: 14),
+      holidayLabel.topAnchor.constraint(equalTo: containerView.topAnchor, constant: 1),
+      holidayLabel.trailingAnchor.constraint(equalTo: containerView.trailingAnchor, constant: 1),
     ])
 
     let longPressRecognizer = NSPressGestureRecognizer(target: self, action: #selector(onLongPress(_:)))
@@ -388,7 +336,8 @@ private extension DateGridCell {
     highlightView.layerBackgroundColor = .highlightedBackground
     highlightView.layer?.borderWidth = increaseContrast ? 1 : 0
     highlightView.layer?.borderColor = outlineColor
-    focusRingView.layer?.borderColor = Colors.controlAccent.resolvedColor(with: view.effectiveAppearance).cgColor
+    todayCircle.layer?.borderWidth = increaseContrast ? 2 : 0
+    todayCircle.layer?.borderColor = outlineColor
   }
 
   func revealDateInCalendar() {

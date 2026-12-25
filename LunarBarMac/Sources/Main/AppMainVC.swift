@@ -6,6 +6,7 @@
 //
 
 import AppKit
+import AppKitControls
 import LunarBarKit
 
 /**
@@ -22,6 +23,7 @@ final class AppMainVC: NSViewController {
   private let headerView = HeaderView()
   private let weekdayView = WeekdayView()
   private let dateGridView = DateGridView()
+  private let footer = TextLabel()
 
   // Factory function
   static func createPopover() -> NSPopover {
@@ -94,6 +96,7 @@ extension AppMainVC {
     let lunarInfo = LunarCalendar.default.info(of: solarYear)
 
     headerView.updateCalendar(date: targetDate)
+    updateToday()
     dateGridView.updateCalendar(date: targetDate, lunarInfo: lunarInfo)
   }
 
@@ -108,6 +111,7 @@ extension AppMainVC {
 
   func togglePinnedOnTop() {
     pinnedOnTop.toggle()
+    headerView.setPinned(pinnedOnTop)
     popover?.behavior = pinnedOnTop ? .applicationDefined : .transient
   }
 }
@@ -125,9 +129,12 @@ extension AppMainVC: HeaderViewDelegate {
     updateCalendar(moveBy: offset, unit: .month)
   }
 
-  // periphery:ignore:parameters sender
   func headerView(_ sender: HeaderView, showActionsMenu sourceView: NSView) {
     showActionsMenu(sourceView: sourceView)
+  }
+
+  func headerViewDidTogglePin(_ sender: HeaderView) {
+    togglePinnedOnTop()
   }
 }
 
@@ -135,53 +142,51 @@ extension AppMainVC: HeaderViewDelegate {
 
 private extension AppMainVC {
   enum Constants {
-    static let headerViewHeight: Double = 40
-    static let weekdayViewHeight: Double = 17
-    static let dateGridViewMarginTop: Double = 10
+    static let margin: Double = 12
+    static let headerHeight: Double = 48
+    static let weekdayHeight: Double = 33
+    static let footerHeight: Double = 30
+    static let topInset: Double = 6
   }
 
   @MainActor static var desiredContentSize: CGSize {
-    let cellInset = AppDesign.cellRectInset * 2
-    let contentMargin = AppDesign.contentMargin * 2
-    let contentScale = AppPreferences.General.contentScale.rawValue
-
-    return CGSize(
-      width: 240 * contentScale + cellInset * Double(Calendar.solar.numberOfDaysInWeek) + contentMargin,
-      height: 320 * contentScale + cellInset * Double(Calendar.solar.numberOfRowsInMonth) + contentMargin
-    )
+    let scale = AppPreferences.General.contentScale.rawValue
+    let gridWidth = 47 * Double(Calendar.solar.numberOfDaysInWeek)
+    let gridHeight = 55 * Double(Calendar.solar.numberOfRowsInMonth)
+    let chromeHeight = Constants.topInset + Constants.headerHeight + Constants.weekdayHeight + Constants.footerHeight
+    return CGSize(width: (gridWidth + 2 * Constants.margin) * scale, height: (gridHeight + chromeHeight) * scale)
   }
 
   func setUp() {
     let view = scalableView.container
-    let margin = AppDesign.contentMargin
-
     headerView.delegate = self
-    headerView.translatesAutoresizingMaskIntoConstraints = false
-    view.addSubview(headerView)
+    footer.font = .systemFont(ofSize: FontSizes.regular)
+    footer.textColor = .calendarSecondary
+    footer.alignment = .center
+    for section in [headerView, weekdayView, dateGridView, footer] {
+      section.translatesAutoresizingMaskIntoConstraints = false
+      view.addSubview(section)
+      section.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: Constants.margin).isActive = true
+      section.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -Constants.margin).isActive = true
+    }
     NSLayoutConstraint.activate([
-      headerView.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: margin),
-      headerView.topAnchor.constraint(equalTo: view.topAnchor, constant: margin),
-      headerView.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -margin),
-      headerView.heightAnchor.constraint(equalToConstant: Constants.headerViewHeight),
-    ])
-
-    weekdayView.translatesAutoresizingMaskIntoConstraints = false
-    view.addSubview(weekdayView)
-    NSLayoutConstraint.activate([
-      weekdayView.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: margin),
+      headerView.topAnchor.constraint(equalTo: view.topAnchor, constant: Constants.topInset),
+      headerView.heightAnchor.constraint(equalToConstant: Constants.headerHeight),
       weekdayView.topAnchor.constraint(equalTo: headerView.bottomAnchor),
-      weekdayView.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -margin),
-      weekdayView.heightAnchor.constraint(equalToConstant: Constants.weekdayViewHeight),
+      weekdayView.heightAnchor.constraint(equalToConstant: Constants.weekdayHeight),
+      dateGridView.topAnchor.constraint(equalTo: weekdayView.bottomAnchor),
+      dateGridView.bottomAnchor.constraint(equalTo: footer.topAnchor),
+      footer.heightAnchor.constraint(equalToConstant: Constants.footerHeight),
+      footer.bottomAnchor.constraint(equalTo: view.bottomAnchor),
     ])
+  }
 
-    dateGridView.translatesAutoresizingMaskIntoConstraints = false
-    view.addSubview(dateGridView)
-    NSLayoutConstraint.activate([
-      dateGridView.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: margin),
-      dateGridView.topAnchor.constraint(equalTo: weekdayView.bottomAnchor, constant: Constants.dateGridViewMarginTop),
-      dateGridView.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -margin),
-      dateGridView.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -margin),
-    ])
+  func updateToday(_ date: Date = .now) {
+    let solar = date.formatted(.dateTime.month(.abbreviated).day())
+    let week = String(format: Localized.Calendar.weekFormat, Calendar.solar.component(.weekOfYear, from: date))
+    let month = AppLocalizer.chineseMonth(of: Calendar.lunar.month(from: date) - 1, isLeap: Calendar.lunar.isLeapMonth(from: date))
+    let day = AppLocalizer.chineseDay(of: Calendar.lunar.component(.day, from: date) - 1)
+    footer.stringValue = [solar, week, month + day].joined(separator: "  ")
   }
 
   func observeKeyEvents() {
@@ -198,7 +203,6 @@ private extension AppMainVC {
         }
 
         self.updateCalendar()
-        self.headerView.showClickEffect(for: .actions)
         return nil
       case .kVK_Escape:
         if self.dateGridView.cancelHighlight() {
@@ -231,6 +235,7 @@ private extension AppMainVC {
 
   @objc func accessibilityDisplayOptionsDidChange(_ notification: Notification) {
     updateContrast()
+    updateMaterialTint()
   }
 
   func updateContrast() {

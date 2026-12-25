@@ -54,7 +54,13 @@ extension NSViewController {
     }
 
     let appearance = view.effectiveAppearance
+    let useClearGlass = self is AppMainVC && effectView.material == .menu
+      && !NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency && !AppDesign.increaseContrast
     let tintColor: NSColor? = {
+      if useClearGlass {
+        return NSColor(white: appearance.isDarkMode ? 0 : 1, alpha: 0.55)
+      }
+
       // Increased accessibility
       if effectView.material == .windowBackground {
         return .windowBackgroundColor.resolvedColor(with: appearance).withAlphaComponent(0.75)
@@ -69,6 +75,9 @@ extension NSViewController {
     }()
 
     effectView.enumerateDescendants { (glassView: NSGlassEffectView) in
+      if self is AppMainVC {
+        glassView.style = useClearGlass ? .clear : .regular
+      }
       glassView.tintColor = tintColor
     }
   }
@@ -82,6 +91,24 @@ extension NSPopover {
 
 @MainActor
 extension NSColor {
+  static var calendarSecondary: NSColor {
+    NSColor(name: nil) { NSColor(white: $0.isDarkMode ? 0.8 : 0.32, alpha: 1) }
+  }
+
+  static var festival: NSColor {
+    NSColor(name: nil) {
+      $0.isDarkMode ? NSColor(srgbRed: 1, green: 0.61, blue: 0.29, alpha: 1)
+        : NSColor(srgbRed: 0.72, green: 0.28, blue: 0.05, alpha: 1)
+    }
+  }
+
+  static var solarTerm: NSColor {
+    NSColor(name: nil) {
+      $0.isDarkMode ? NSColor(srgbRed: 0.36, green: 0.88, blue: 0.61, alpha: 1)
+        : NSColor(srgbRed: 0.03, green: 0.43, blue: 0.24, alpha: 1)
+    }
+  }
+
   static var secondaryDateLabel: NSColor {
     NSColor(name: nil) {
       NSColor(white: $0.isDarkMode ? 0.75 : 0.3, alpha: 1)

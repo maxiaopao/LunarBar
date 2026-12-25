@@ -34,30 +34,27 @@ final class AppDefinitionsTests: XCTestCase {
         labels.append(label)
       }
 
-      XCTAssertEqual(labels.count, 2)
+      XCTAssertEqual(labels.count, 3)
       let events: EventView = try XCTUnwrap(cell.view.firstDescendant())
-      let holiday: NSImageView = try XCTUnwrap(cell.view.firstDescendant())
-      let isCurrentMonth = Calendar.solar.month(from: date) == Calendar.solar.month(from: monthDate)
+      let isCurrentMonth = Calendar.solar.isDate(date, inSameMonthAs: monthDate)
       let isToday = Calendar.solar.isDateInToday(date)
 
       for increased in [false, true, false] {
         cell.updateAppearance(monthDate: monthDate, increaseContrast: increased)
-        let standardAlpha = isCurrentMonth
-          ? (Calendar.solar.isDateInWeekend(date) && !isToday ? AlphaLevels.secondary : AlphaLevels.primary)
-          : AlphaLevels.tertiary
-
-        for label in labels {
-          XCTAssertEqual(label.alphaValue, increased ? AlphaLevels.primary : standardAlpha)
+        let faded = !isCurrentMonth && !isToday
+        let alpha = !increased && faded ? AlphaLevels.tertiary : AlphaLevels.primary
+        XCTAssertEqual(labels[0].alphaValue, alpha)
+        XCTAssertEqual(labels[1].alphaValue, alpha)
+        XCTAssertEqual(events.alphaValue, alpha)
+        if increased {
+          let color: NSColor = faded ? .secondaryDateLabel : .labelColor
+          let appearance = cell.view.effectiveAppearance
           XCTAssertEqual(
-            label.textColor?.resolvedColor(with: cell.view.effectiveAppearance),
-            (increased && !isCurrentMonth && !isToday ? NSColor.secondaryDateLabel : Colors.primaryLabel)
-              .resolvedColor(with: cell.view.effectiveAppearance)
+            labels[0].textColor?.resolvedColor(with: appearance),
+            (isToday ? NSColor.white : color).resolvedColor(with: appearance)
           )
+          XCTAssertEqual(labels[1].textColor?.resolvedColor(with: appearance), (isToday ? NSColor.white : color).resolvedColor(with: appearance))
         }
-
-        let markerAlpha = increased || isCurrentMonth ? AlphaLevels.primary : AlphaLevels.tertiary
-        XCTAssertEqual(events.alphaValue, markerAlpha)
-        XCTAssertEqual(holiday.alphaValue, markerAlpha)
 
         var outlinedViews: [NSView] = []
         cell.view.enumerateDescendants { (view: NSView) in
@@ -66,14 +63,28 @@ final class AppDefinitionsTests: XCTestCase {
           }
         }
 
-        XCTAssertEqual(outlinedViews.compactMap { $0.layer?.borderWidth }.sorted(), increased ? [1, 2] : [2])
-        let todayOutline = try XCTUnwrap(outlinedViews.first { $0.layer?.borderWidth == 2 })
-        XCTAssertEqual(todayOutline.isHidden, !isToday)
-        XCTAssertEqual(
-          todayOutline.layer?.borderColor,
-          Colors.controlAccent.resolvedColor(with: cell.view.effectiveAppearance).cgColor
-        )
+        XCTAssertEqual(outlinedViews.compactMap { $0.layer?.borderWidth }.sorted(), increased ? [1, 2] : [])
+        if increased {
+          let todayOutline = try XCTUnwrap(outlinedViews.first { $0.layer?.borderWidth == 2 })
+          XCTAssertEqual(todayOutline.isHidden, !isToday)
+        }
       }
+    }
+  }
+
+  @MainActor
+  func testHolidayTextOnReusedCell() throws {
+    let manager = HolidayManager.default
+    let enabled = manager.defaultsEnabled
+    defer { manager.defaultsEnabled = enabled }
+    manager.defaultsEnabled = true
+
+    let cell = DateGridCell()
+    for (day, text) in [(20, "班"), (25, "休"), (21, "")] {
+      let date = try XCTUnwrap(Calendar.solar.date(from: DateComponents(year: 2026, month: 9, day: day)))
+      cell.updateViews(cellDate: date, cellEvents: [], monthDate: date, lunarInfo: nil)
+      let badge: NSTextField = try XCTUnwrap(cell.view.firstDescendant(where: { $0.stringValue == text }))
+      XCTAssertEqual(badge.isHidden, text.isEmpty)
     }
   }
 
@@ -84,10 +95,12 @@ final class AppDefinitionsTests: XCTestCase {
       view.updateAppearance(increaseContrast: increased)
       XCTAssertEqual(view.arrangedSubviews.count, Calendar.solar.numberOfDaysInWeek)
 
-      for (index, label) in view.arrangedSubviews.enumerated() {
-        let expected = !increased && Calendar.solar.weekendIndices.contains(index)
-          ? AlphaLevels.secondary : AlphaLevels.primary
-        XCTAssertEqual(label.alphaValue, expected)
+      for label in view.arrangedSubviews {
+        let expected: NSColor = increased ? .labelColor : .calendarSecondary
+        XCTAssertEqual(
+          (label as? NSTextField)?.textColor?.resolvedColor(with: view.effectiveAppearance),
+          expected.resolvedColor(with: view.effectiveAppearance)
+        )
       }
     }
   }
@@ -142,10 +155,12 @@ final class AppDefinitionsTests: XCTestCase {
     )
 
     XCTAssertEqual(controller.monthDate, date)
-    for (index, label) in weekdays.arrangedSubviews.enumerated() {
-      let expected = !AppDesign.increaseContrast && Calendar.solar.weekendIndices.contains(index)
-        ? AlphaLevels.secondary : AlphaLevels.primary
-      XCTAssertEqual(label.alphaValue, expected)
+    for label in weekdays.arrangedSubviews {
+      let expected: NSColor = AppDesign.increaseContrast ? .labelColor : .calendarSecondary
+      XCTAssertEqual(
+        (label as? NSTextField)?.textColor?.resolvedColor(with: weekdays.effectiveAppearance),
+        expected.resolvedColor(with: weekdays.effectiveAppearance)
+      )
     }
   }
 

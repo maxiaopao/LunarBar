@@ -93,6 +93,13 @@ enum Localized {
     static let chineseLeapMonth = String(localized: "Leap Month", comment: "Prefix for a Chinese leap month")
     static let daysAgoFormat = String(localized: " (%lld day ago)", comment: "Label format for dates in the past, e.g., (10 days ago)")
     static let daysLaterFormat = String(localized: " (%lld day later)", comment: "Label format for dates in the future, e.g., (10 days later)")
+    static let weekFormat = String(localized: "Week %lld", comment: "Week number in the calendar footer")
+    static let womensDay = String(localized: "Women’s Day", comment: "March 8")
+    static let arborDay = String(localized: "Arbor Day", comment: "March 12 in China")
+    static let aprilFoolsDay = String(localized: "April Fools’ Day", comment: "April 1")
+    static let victoryDay = String(localized: "Victory Day", comment: "Chinese observance on September 3")
+    static let teachersDay = String(localized: "Teachers’ Day", comment: "Chinese observance on September 10")
+    static let nationalDay = String(localized: "National Day", comment: "Chinese holiday on October 1")
     static let todayLabel = String(localized: " (today)", comment: "Label for today")
     static let workdayLabel = String(localized: "Workday", comment: "Label for workdays")
     static let holidayLabel = String(localized: "Holiday", comment: "Label for holidays")
@@ -196,11 +203,11 @@ enum Localized {
 //
 // Note: double check availability and deployment target before adding new icons
 enum Icons {
-  static let bookmarkFill = "bookmark.fill"
   static let calendar = "calendar"
-  static let chevronCompactBackward = "chevron.compact.backward"
-  static let chevronCompactForward = "chevron.compact.forward"
-  static let circle = "circle"
+  static let chevronBackward = "chevron.backward"
+  static let chevronForward = "chevron.forward"
+  static let pin = "pin.fill"
+  static let ellipsis = "ellipsis"
   static let exclamationmarkTriangle = "exclamationmark.triangle"
   static let gear = "gear"
   static let menubarRectangle = "menubar.rectangle"
@@ -210,19 +217,16 @@ enum Icons {
 enum Colors {
   static let controlAccent: NSColor = .controlAccentColor
   static let primaryLabel: NSColor = .labelColor
-  static let systemTeal: NSColor = .systemTeal
-  static let systemOrange: NSColor = .systemOrange
 }
 
 enum FontSizes {
-  static let small: Double = 9
-  static let regular: Double = 14
-  static let large: Double = 19
+  static let small: Double = 10
+  static let regular: Double = 11
+  static let large: Double = 16
 }
 
 enum AlphaLevels {
   static let primary: Double = 1.0
-  static let secondary: Double = 0.7
   static let tertiary: Double = 0.4
 }
 
