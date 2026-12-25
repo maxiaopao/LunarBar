@@ -34,6 +34,9 @@ enum AppPreferences {
     @Storage(key: "general.custom-date-format", defaultValue: nil)
     static var customDateFormat: String?
 
+    @Storage(key: "general.panel-shortcut", defaultValue: nil)
+    static var panelShortcut: PanelShortcut?
+
     @Storage(key: "general.appearance", defaultValue: .system)
     static var appearance: Appearance
 

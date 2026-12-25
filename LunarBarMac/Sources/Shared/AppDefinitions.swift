@@ -61,6 +61,7 @@ enum Localized {
     static let menuTitleOpenDirectory = String(localized: "Open Directory", comment: "[Menu] Open the directory of user-defined holidays")
     static let menuTitleCustomizationTips = String(localized: "Customization Tips", comment: "[Menu] View tips of customizing public holidays")
     static let menuTitleReloadCustomizations = String(localized: "Reload Customizations", comment: "[Menu] Reload customized public holidays")
+    static let menuTitlePanelShortcut = String(localized: "Calendar Shortcut…", comment: "[Menu] Configure the global calendar shortcut")
     static let menuTitleLaunchAtLogin = String(localized: "Launch at Login", comment: "[Menu] Automatically start the app at login")
     static let menuTitleOpenDateTime = String(localized: "Date & Time…", comment: "[Menu] Open the system Date & Time settings pane")
     static let menuTitleAboutLunarBar = String(localized: "About LunarBar", comment: "[Menu] Open the standard about panel")
@@ -69,6 +70,11 @@ enum Localized {
     static let menuTitleQuitLunarBar = String(localized: "Quit LunarBar", comment: "[Menu] Quit the app")
 
     // Alert
+    static let alertMessagePanelShortcut = String(localized: "Show or Hide Calendar", comment: "[Alert] Configure the shortcut for the calendar panel")
+    static let alertExplanationPanelShortcut = String(localized: "Press a key with ⌘, ⌃, or ⌥. This shortcut works in any app while LunarBar is running.", comment: "[Alert] Explain how to record a global shortcut")
+    static let pressShortcut = String(localized: "Press a Shortcut", comment: "[Alert] Placeholder while waiting for a shortcut")
+    static let clearShortcut = String(localized: "Clear Shortcut", comment: "[Alert] Remove the saved keyboard shortcut")
+    static let shortcutUnavailable = String(localized: "This shortcut is unavailable. Try a different combination.", comment: "[Alert] The system could not register the shortcut")
     static let alertMessageSetDateFormat = String(localized: "Set Date Format", comment: "[Alert] Configure the custom date format")
     static let alertExplanationSetDateFormat = String(localized: "Please enter standard [date format patterns](https://unicode.org/reports/tr35/tr35-dates.html#Date_Format_Patterns) here. Refer to the [wiki](https://github.com/LunarBar-app/LunarBar/wiki) for more instructions and examples.", comment: "[Alert] Explanation for custom date format")
     static let alertMessageSetSymbolName = String(localized: "Set Symbol Name", comment: "[Alert] Configure the system symbol name")

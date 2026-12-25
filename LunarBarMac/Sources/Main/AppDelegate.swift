@@ -23,6 +23,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
   private var popoverClosedTime: TimeInterval = 0
   private var statusIconPressTime: TimeInterval?
   private var countingDate: Date?
+  private var shortcutRecorder: PanelShortcutRecorder?
+  @MainActor private lazy var panelHotKey = PanelHotKey { [weak self] in self?.panelShortcutPressed() }
 
   func applicationDidFinishLaunching(_ notification: Notification) {
     // We rely on tooltips to display information, change the initial delay to 1s to be faster
@@ -35,12 +37,20 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     updateMenuBarIcon()
     statusItem.isVisible = true
 
+    if !panelHotKey.register(AppPreferences.General.panelShortcut) {
+      Logger.log(.error, "Unable to register the saved calendar shortcut")
+    }
+
     // Repeated refresh based on the date format granularity
     dateRefreshTimer = DateRefreshTimer { [weak self] in self?.updateMenuBarIcon() }
     updateDateRefreshTimer()
 
     // Observe events that do not require a specific window
-    NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+    NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+      if let recorder = self?.shortcutRecorder {
+        return recorder.handle(event)
+      }
+
       if event.keyCode == .kVK_ANSI_Q && event.deviceIndependentFlags == .command {
         NSApp.terminate(nil)
         return nil
@@ -212,6 +222,14 @@ class AppDelegate: NSObject, NSApplicationDelegate {
   }
 
   @MainActor
+  func configurePanelShortcut() {
+    let recorder = PanelShortcutRecorder()
+    shortcutRecorder = recorder
+    defer { shortcutRecorder = nil }
+    recorder.runModal(for: panelHotKey)
+  }
+
+  @MainActor
   func openPanel() {
     statusIconPressTime = nil
     guard let sender = statusItem.button else {
@@ -340,15 +358,27 @@ private extension AppDelegate {
       return false
     }
 
+    return !closePanelIfShown()
+  }
+
+  func panelShortcutPressed() {
+    if let shortcutRecorder, let shortcut = panelHotKey.shortcut {
+      shortcutRecorder.record(shortcut)
+    } else if NSApp.modalWindow == nil && !closePanelIfShown() {
+      openPanel()
+    }
+  }
+
+  func closePanelIfShown() -> Bool {
     // Prevent multiple popovers, e.g., when pin on top is enabled
     if let popover = presentedPopover, popover.isShown {
       // Just think of it as a "pin on top" cancellation
       popover.behavior = .transient
       popover.close()
-      return false
+      return true
     }
 
-    return true
+    return false
   }
 
   func statusIconDidFinishPressing(at time: TimeInterval) {

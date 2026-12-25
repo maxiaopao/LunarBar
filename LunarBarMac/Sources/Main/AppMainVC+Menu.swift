@@ -22,6 +22,7 @@ extension AppMainVC {
     menu.addItem(menuItemAppearance)
     menu.addItem(menuItemCalendars)
     menu.addItem(menuItemPublicHolidays)
+    menu.addItem(menuItemPanelShortcut)
     menu.addItem(menuItemLaunchAtLogin)
 
     menu.addSeparator()
@@ -422,6 +423,16 @@ private extension AppMainVC {
 
     let item = NSMenuItem(title: Localized.UI.menuTitlePublicHolidays)
     item.submenu = menu
+    return item
+  }
+
+  var menuItemPanelShortcut: NSMenuItem {
+    let item = NSMenuItem(title: Localized.UI.menuTitlePanelShortcut)
+    item.addAction { [weak self] in
+      self?.closePopover()
+      (NSApp.delegate as? AppDelegate)?.configurePanelShortcut()
+    }
+
     return item
   }
 
